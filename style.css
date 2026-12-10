@@ -95,6 +95,39 @@ h3 { font-size: 1rem; }
 .brand h1 { font-size: 1.9rem; letter-spacing: -0.01em; }
 .season { margin: 0; color: var(--muted); font-size: 0.85rem; }
 
+.sponsor {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f0b429;
+}
+
+.champion {
+  --team: #d62839;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 26px;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 0% 50%, rgba(240, 180, 41, 0.35), transparent 45%),
+    linear-gradient(120deg, color-mix(in srgb, var(--team) 45%, var(--card)), var(--card) 70%);
+  border: 1px solid rgba(240, 180, 41, 0.45);
+}
+.trophy { font-size: 2.6rem; line-height: 1; }
+.champion h2 { font-size: 1.6rem; }
+.champion-label {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f0b429;
+}
+.champion-text p { margin: 2px 0 0; }
+
 .pills {
   display: flex;
   flex-wrap: wrap;

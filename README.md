@@ -10,15 +10,15 @@
 
 所属しているフットサルチームMANTRA FCが参加するリーグを管理するWebアプリです。LaLigaやチャンピオンズリーグの試合ページのように、順位表、試合日程と結果、得点・アシスト・カードのランキングをまとめて表示します。
 
-デモは架空のサンプルリーグ（8チーム）が入った状態で開きます。**Teams → Delete all data** で全データを消去して、最初から使えます。
+デモは架空のサンプルリーグ「Nepali in Japan League」（8チーム、全日程終了済み）が入った状態で開きます。**Teams → Delete all data** で全データを消去して、最初から使えます。
 
 ### 主な機能
 
-- **Overview**：次の試合と最新の結果、順位表の上位、MANTRA FCの成績カード（順位、勝ち点、直近5試合、次の試合）、スタッツリーダー
+- **Overview**：全試合が終わると優勝チームのバナー（勝ち点、得点王）を表示。次の試合と最新の結果、順位表の上位、MANTRA FCの成績カード（順位、勝ち点、直近5試合、次の試合）、スタッツリーダー
 - **Matches**：今後の試合と結果を日付ごとに表示。チームで絞り込み、試合の追加・編集・削除、予定の試合に結果を入力
 - **Table**：勝ち点、得失点差、総得点で自動的に並ぶ順位表。直近5試合の結果、上位・下位ゾーンの色分け。チーム名を押すとそのチームの試合一覧へ
 - **Stats**：ゴール、アシスト、G+A、イエローカード、レッドカードのランキングと、チーム別の記録（最多得点、最少失点など）
-- **Teams**：リーグ名・シーズン、チームの追加（略称・カラー）、選手の登録、強調表示するチームの選択
+- **Teams**：リーグ名・シーズン・スポンサー、チームの追加（略称・カラー）、選手の登録、強調表示するチームの選択
 - **入力チェック**：同じチーム同士の試合、チームの得点を超える選手の得点、アシストの数、1試合に同じ選手の二重登録、カードの枚数を確認します
 - **バックアップ**：データはブラウザ（localStorage）に保存され、JSONファイルへの書き出し・読み込みができます。以前のゴールトラッカーのデータは自動でリーグ形式に変換されます
 - スマートフォン対応、OSのライト／ダークモードに自動対応
@@ -52,15 +52,15 @@ mantra-fc-goal-tracker/
 
 A web app for the league my futsal team, MANTRA FC, plays in. Like the LaLiga or Champions League match pages, it shows the league table, fixtures and results, and leaders for goals, assists and cards in one place.
 
-The demo opens with a made-up sample league of eight teams. Use **Teams → Delete all data** to start fresh.
+The demo opens with a made-up, finished sample season: the "Nepali in Japan League" with eight teams. Use **Teams → Delete all data** to start fresh.
 
 ### Features
 
-- **Overview**: next fixtures and latest results, the top of the table, a MANTRA FC card (position, points, last five, next match) and stat leaders
+- **Overview**: a champions banner (points and Golden Boot) once every match is played, next fixtures and latest results, the top of the table, a MANTRA FC card (position, points, last five, next match) and stat leaders
 - **Matches**: upcoming games and results grouped by date, a team filter, and adding, editing or deleting matches, including entering the result of a scheduled game
 - **Table**: sorted automatically by points, goal difference and goals scored, with the last five results and coloured title/relegation zones. Click a team to see its matches
 - **Stats**: rankings for goals, assists, G+A, yellow cards and red cards, plus team records (best attack, best defence and more)
-- **Teams**: league name and season, teams with a short name and colour, player squads, and which team to highlight
+- **Teams**: league name, season and sponsor, teams with a short name and colour, player squads, and which team to highlight
 - **Input checks**: a team can't play itself, player goals can't add up to more than the team scored, assists can't outnumber goals, a player can't appear twice in one match, and card counts are limited
 - **Backup**: data is saved in the browser (localStorage) and can be exported to or imported from a JSON file. Data from the old goal-tracker version is converted to the league format automatically
 - Works on phones and follows the system's light/dark mode

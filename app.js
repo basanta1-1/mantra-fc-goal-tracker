@@ -7,7 +7,7 @@
  *
  * Data shape (version 2):
  *   { version: 2,
- *     league: { name, season },
+ *     league: { name, season, sponsor },
  *     myTeamId,
  *     teams:   [{ id, name, short, color }],
  *     players: [{ id, name, number, teamId }],
@@ -41,7 +41,7 @@ let statsStat = "goals";
 /* ---------- data ---------- */
 
 function emptyState() {
-  return { version: DATA_VERSION, league: { name: "My League", season: "" }, myTeamId: null, teams: [], players: [], matches: [] };
+  return { version: DATA_VERSION, league: { name: "My League", season: "", sponsor: "" }, myTeamId: null, teams: [], players: [], matches: [] };
 }
 
 function newId() {
@@ -106,7 +106,7 @@ function migrateV1(data) {
 
   return {
     version: DATA_VERSION,
-    league: { name: "MANTRA FC matches", season: "" },
+    league: { name: "MANTRA FC matches", season: "", sponsor: "" },
     myTeamId: myTeam.id,
     teams,
     players: data.players.map((p) => ({ ...p, teamId: myTeam.id })),
@@ -191,6 +191,7 @@ function validateData(data) {
     league: {
       name: String(league.name || "My League").trim().slice(0, 40) || "My League",
       season: String(league.season || "").trim().slice(0, 20),
+      sponsor: String(league.sponsor || "").trim().slice(0, 40),
     },
     myTeamId: teamIds.has(data.myTeamId) ? data.myTeamId : (teams[0] ? teams[0].id : null),
     teams,
@@ -247,6 +248,12 @@ function standings() {
   return [...rows.values()]
     .map((row) => ({ ...row, GD: row.GF - row.GA, pts: row.W * 3 + row.D, form: row.form.slice(-5) }))
     .sort((a, b) => b.pts - a.pts || b.GD - a.GD || b.GF - a.GF || a.team.name.localeCompare(b.team.name));
+}
+
+/** The league winner once every scheduled match has been played. */
+function champion() {
+  if (!state.teams.length || upcomingMatches().length || !playedMatches().length) return null;
+  return standings()[0];
 }
 
 function playerStats() {
@@ -413,10 +420,33 @@ function fixture(match, { detailed = false } = {}) {
 function renderHeader() {
   $("league-name").textContent = state.league.name;
   $("league-season").textContent = [state.league.season, `${state.teams.length} teams`].filter(Boolean).join(" · ");
+  $("league-sponsor").textContent = state.league.sponsor ? `Sponsored by ${state.league.sponsor}` : "";
+  $("league-sponsor").hidden = !state.league.sponsor;
   document.title = `${state.league.name} · MANTRA FC League Hub`;
 }
 
+function renderChampion() {
+  const winner = champion();
+  const banner = $("champion-banner");
+  banner.hidden = !winner;
+  if (!winner) return;
+  const topScorer = leaders("goals")[0];
+  const crestNode = crest(winner.team, "large");
+  banner.replaceChildren(
+    el("span", { className: "trophy", text: "🏆", attrs: { "aria-hidden": "true" } }),
+    crestNode,
+    el("div", { className: "champion-text" }, [
+      el("p", { className: "champion-label", text: `${state.league.season ? `${state.league.season} ` : ""}Champions` }),
+      el("h2", { text: winner.team.name }),
+      el("p", { className: "muted small", text: `${winner.pts} pts · ${winner.W}W ${winner.D}D ${winner.L}L · ${winner.GF} goals`
+        + (topScorer ? ` · Golden Boot: ${topScorer.player.name} (${topScorer.goals})` : "") }),
+    ]),
+  );
+  banner.style.setProperty("--team", winner.team.color);
+}
+
 function renderOverview() {
+  renderChampion();
   // Matches: next fixtures first, then the latest results (like a scoreboard).
   const upcoming = upcomingMatches().slice(0, 2);
   const recent = playedMatches().reverse().slice(0, 6 - upcoming.length);
@@ -451,7 +481,7 @@ function renderMyTeamCard(rows) {
     el("span", { className: "mini-label", text: label }),
   ]);
 
-  let nextText = "No upcoming match";
+  let nextText = champion() ? (index === 0 ? "🏆 League champions" : `Season finished · ${ordinal(index + 1)} place`) : "No upcoming match";
   if (next) {
     const opponent = teamById(next.homeId === row.team.id ? next.awayId : next.homeId);
     nextText = `Next: ${next.homeId === row.team.id ? "vs" : "at"} ${opponent.name} · ${formatDate(next.date)}${next.time ? ` ${next.time}` : ""}`;
@@ -526,7 +556,7 @@ function renderTable() {
   $("table-sub").textContent = [state.league.name, state.league.season].filter(Boolean).join(" · ");
   $("full-table").replaceChildren(rows.length ? standingsTable(rows) : emptyMessage("No teams yet. Add them in the Teams tab."));
   $("table-legend").replaceChildren(...(state.teams.length >= 6 ? [
-    el("span", { className: "legend-item zone-top", text: "Title play-offs" }),
+    el("span", { className: "legend-item zone-top", text: champion() ? "Champions / runners-up" : "Title race" }),
     el("span", { className: "legend-item zone-bottom", text: "Relegation" }),
     el("span", { className: "muted small", text: "Win 3 pts · Draw 1 pt · Ties split by goal difference, then goals scored" }),
   ] : []));
@@ -635,6 +665,7 @@ function renderTeams() {
   const leagueForm = $("league-form");
   leagueForm.name.value = state.league.name;
   leagueForm.season.value = state.league.season;
+  leagueForm.sponsor.value = state.league.sponsor;
   fillTeamSelect(leagueForm.myTeamId, state.myTeamId, "No highlight");
 
   const playerForm = $("player-form");
@@ -941,6 +972,7 @@ function saveLeague(event) {
   const form = event.target;
   state.league.name = form.name.value.trim().slice(0, 40) || "My League";
   state.league.season = form.season.value.trim().slice(0, 20);
+  state.league.sponsor = form.sponsor.value.trim().slice(0, 40);
   state.myTeamId = form.myTeamId.value || null;
   saveState();
   renderAll();
@@ -1098,15 +1130,16 @@ function sampleLeague() {
     return items[items.length - 1];
   };
 
+  // Made-up teams for the demo; names are in the style of Nepali community clubs in Japan.
   const teamData = [
-    ["MANTRA FC", "MFC", "#d62839", 1.3, [["Aarav", 7], ["Bikash", 10], ["Dipesh", 1], ["Kiran", 4], ["Nabin", 9], ["Prakash", 5], ["Roshan", 11], ["Suman", 8]]],
-    ["Ikebukuro Lions", "IKL", "#f4a261", 1.25, [["Sato", 9], ["Kato", 10], ["Mori", 7], ["Ono", 4], ["Ueda", 1]]],
-    ["Shinjuku United", "SHU", "#2a9d8f", 1.1, [["Tanaka", 10], ["Ito", 9], ["Kimura", 11], ["Hayashi", 5], ["Saito", 1]]],
-    ["Akabane FC", "AKA", "#457b9d", 0.95, [["Suzuki", 7], ["Yamada", 9], ["Inoue", 10], ["Shimizu", 3], ["Abe", 1]]],
-    ["Itabashi Stars", "ITS", "#e9c46a", 1.0, [["Takahashi", 11], ["Nakamura", 9], ["Kobayashi", 8], ["Yamamoto", 6], ["Ishii", 1]]],
-    ["Nerima Athletic", "NER", "#8d5bd6", 0.85, [["Watanabe", 10], ["Matsumoto", 7], ["Ikeda", 9], ["Hashimoto", 4], ["Ogawa", 1]]],
-    ["Oji Rovers", "OJI", "#3a86ff", 0.9, [["Yamaguchi", 9], ["Fujita", 10], ["Okada", 7], ["Goto", 5], ["Murata", 1]]],
-    ["Toshima Futsal Club", "TFC", "#6a994e", 0.8, [["Endo", 10], ["Aoki", 9], ["Fukuda", 8], ["Nishimura", 3], ["Sakai", 1]]],
+    ["MANTRA FC", "MFC", "#d62839", 1.35, [["Aarav", 7], ["Bikash", 10], ["Dipesh", 1], ["Kiran", 4], ["Nabin", 9], ["Prakash", 5], ["Roshan", 11], ["Suman", 8]]],
+    ["Himalayan FC Tokyo", "HFC", "#3a86ff", 1.2, [["Sujan", 9], ["Ramesh", 10], ["Anish", 7], ["Bibek", 4], ["Hari", 1], ["Saroj", 8]]],
+    ["Gorkha United", "GKU", "#2a9d8f", 1.1, [["Bishal", 10], ["Rajan", 9], ["Sagar", 11], ["Milan", 5], ["Pawan", 1], ["Rohit", 8]]],
+    ["Everest Warriors", "EVW", "#457b9d", 1.0, [["Santosh", 7], ["Manish", 9], ["Ujjwal", 10], ["Dinesh", 3], ["Laxman", 1]]],
+    ["Kathmandu Kings", "KTK", "#e9c46a", 0.95, [["Sandesh", 11], ["Nirajan", 9], ["Prabin", 8], ["Ganesh", 6], ["Arjun", 1]]],
+    ["Lumbini Stars", "LUM", "#f4a261", 0.9, [["Sushil", 10], ["Kamal", 7], ["Bijay", 9], ["Rabin", 4], ["Mohan", 1]]],
+    ["Sagarmatha FC", "SAG", "#8d5bd6", 0.85, [["Ashok", 9], ["Dipak", 10], ["Rupesh", 7], ["Suraj", 5], ["Bimal", 1]]],
+    ["Annapurna FC", "ANN", "#6a994e", 0.8, [["Nischal", 10], ["Kushal", 9], ["Binod", 8], ["Umesh", 3], ["Shiva", 1]]],
   ];
 
   const teams = [];
@@ -1139,12 +1172,12 @@ function sampleLeague() {
     rotation = [rotation[rotation.length - 1], ...rotation.slice(0, -1)];
   }
   const rounds = [...firstHalf, ...firstHalf.map((pairs) => pairs.map(([a, b]) => [b, a]))];
-  const playedRounds = 10;
+  const playedRounds = rounds.length; // the whole season has been played
   const times = ["13:00", "14:30", "16:00", "17:30"];
 
   const matches = [];
   rounds.forEach((pairs, round) => {
-    const date = new Date(Date.UTC(2026, 7, 1) + round * 14 * 86400000).toISOString().slice(0, 10);
+    const date = new Date(Date.UTC(2026, 3, 5) + round * 14 * 86400000).toISOString().slice(0, 10);
     pairs.forEach(([homeId, awayId], slot) => {
       const match = { id: newId(), date, time: times[slot], homeId, awayId, status: "scheduled", homeGoals: null, awayGoals: null, events: [] };
       if (round < playedRounds) {
@@ -1181,7 +1214,7 @@ function sampleLeague() {
 
   return validateData({
     version: DATA_VERSION,
-    league: { name: "Tokyo Futsal League", season: "2026–27" },
+    league: { name: "Nepali in Japan League", season: "2026", sponsor: "Mantra Restaurant" },
     myTeamId: teams[0].id,
     teams,
     players,
@@ -1211,7 +1244,9 @@ function resetAll() {
 /* ---------- start ---------- */
 
 document.addEventListener("DOMContentLoaded", () => {
-  const loaded = loadState();
+  let loaded = loadState();
+  // Replace the earlier demo league (Tokyo Futsal League) with the current one.
+  if (loaded === "saved" && state.league.name === "Tokyo Futsal League") loaded = "none";
 
   document.querySelectorAll("[data-tab]").forEach((tab) => {
     tab.addEventListener("click", () => goTo(tab.dataset.tab));

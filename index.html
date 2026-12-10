@@ -14,6 +14,7 @@
       <div>
         <h1 id="league-name">League</h1>
         <p class="season" id="league-season"></p>
+        <p class="sponsor" id="league-sponsor" hidden></p>
       </div>
     </div>
     <nav class="pills" aria-label="Sections">
@@ -30,6 +31,7 @@
 
     <!-- Overview -->
     <section data-panel="overview">
+      <article class="champion" id="champion-banner" hidden></article>
       <div class="overview-grid">
         <article class="card">
           <header class="card-head">
@@ -169,6 +171,9 @@
           </label>
           <label>Season
             <input type="text" name="season" maxlength="20">
+          </label>
+          <label>Sponsor
+            <input type="text" name="sponsor" maxlength="40">
           </label>
           <label>Highlight team
             <select name="myTeamId"></select>
