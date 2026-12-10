@@ -1,4 +1,4 @@
-# MANTRA FC Goal Tracker
+# MANTRA FC League Hub
 
 [日本語](#日本語) | [English](#english)
 
@@ -8,18 +8,19 @@
 
 ## 日本語
 
-所属しているフットサルチームのシーズン記録を管理するWebアプリです。試合結果、得点者、アシスト、得点ランキングを記録・表示できます。
+所属しているフットサルチームMANTRA FCが参加するリーグを管理するWebアプリです。LaLigaやチャンピオンズリーグの試合ページのように、順位表、試合日程と結果、得点・アシスト・カードのランキングをまとめて表示します。
 
-デモはサンプルのシーズンデータ（架空）が入った状態で開きます。**Players → Delete all data** で全データを消去して、最初から使えます。
+デモは架空のサンプルリーグ（8チーム）が入った状態で開きます。**Teams → Delete all data** で全データを消去して、最初から使えます。
 
 ### 主な機能
 
-- **チーム成績**：試合数、勝ち・引き分け・負け、得点・失点、得失点差、直近5試合の結果
-- **得点ランキング**：ゴール、アシスト、ゴール＋アシスト、1試合あたりのゴール数で自動並び替え
-- **試合履歴**：新しい順に表示。各試合の得点者・アシストを確認でき、編集・削除も可能
-- **選手管理**：背番号付きで選手を登録。名前や背番号の重複は登録できません
-- **入力チェック**：選手の得点合計がチームの得点を超えないように確認し、同じ試合に同じ選手を二重登録できないようにしています。オウンゴール用に、得点者なしのゴールも入力できます
-- **バックアップ**：データはブラウザ（localStorage）に保存され、JSONファイルへの書き出し・読み込みができます
+- **Overview**：次の試合と最新の結果、順位表の上位、MANTRA FCの成績カード（順位、勝ち点、直近5試合、次の試合）、スタッツリーダー
+- **Matches**：今後の試合と結果を日付ごとに表示。チームで絞り込み、試合の追加・編集・削除、予定の試合に結果を入力
+- **Table**：勝ち点、得失点差、総得点で自動的に並ぶ順位表。直近5試合の結果、上位・下位ゾーンの色分け。チーム名を押すとそのチームの試合一覧へ
+- **Stats**：ゴール、アシスト、G+A、イエローカード、レッドカードのランキングと、チーム別の記録（最多得点、最少失点など）
+- **Teams**：リーグ名・シーズン、チームの追加（略称・カラー）、選手の登録、強調表示するチームの選択
+- **入力チェック**：同じチーム同士の試合、チームの得点を超える選手の得点、アシストの数、1試合に同じ選手の二重登録、カードの枚数を確認します
+- **バックアップ**：データはブラウザ（localStorage）に保存され、JSONファイルへの書き出し・読み込みができます。以前のゴールトラッカーのデータは自動でリーグ形式に変換されます
 - スマートフォン対応、OSのライト／ダークモードに自動対応
 
 ### 使用技術
@@ -29,11 +30,11 @@ HTML、CSS、JavaScriptのみ。フレームワーク・ライブラリ・ビル
 ```
 mantra-fc-goal-tracker/
 ├── index.html   # 画面レイアウトとフォーム
-├── style.css    # デザイン、スマホ表示、ダークモード
-└── app.js       # データ管理、集計、画面表示、フォーム処理
+├── style.css    # デザイン、スマホ表示、ダーク／ライトモード
+└── app.js       # データ管理、順位計算、画面表示、フォーム処理
 ```
 
-`app.js` は「データ（読み込み・保存・検証）」「集計（チーム成績・選手成績）」「画面表示」「タブ」「試合フォーム」「選手」「バックアップ・サンプルデータ」に分けて書いています。
+`app.js` は「データ（読み込み・保存・検証・旧データの変換）」「集計（順位表・選手成績）」「画面表示」「タブ」「試合フォーム」「チーム・選手」「バックアップ・サンプルデータ」に分けて書いています。サンプルリーグは、毎回同じ結果になる乱数を使ってホーム＆アウェイの総当たり日程から作っています。
 
 ### ローカルでの実行
 
@@ -49,18 +50,19 @@ mantra-fc-goal-tracker/
 
 ## English
 
-A small web app for keeping track of my futsal team's season: match results, who scored, who assisted, and a top-scorer table.
+A web app for the league my futsal team, MANTRA FC, plays in. Like the LaLiga or Champions League match pages, it shows the league table, fixtures and results, and leaders for goals, assists and cards in one place.
 
-The demo opens with a made-up sample season so there is something to look at. Use **Players → Delete all data** to start fresh.
+The demo opens with a made-up sample league of eight teams. Use **Teams → Delete all data** to start fresh.
 
 ### Features
 
-- **Team record**: played, wins/draws/losses, goals for and against, goal difference, and the last five results
-- **Top scorers**: goals, assists, goals + assists and goals per match, sorted automatically
-- **Match history**: newest first, with scorers and assists for each game; matches can be edited or deleted
-- **Players**: add players with shirt numbers; duplicate names and numbers are rejected
-- **Input checks**: player goals can't add up to more than the team scored, and the same player can't be entered twice in one match. Unassigned goals are allowed for own goals.
-- **Backup**: data is saved in the browser (localStorage) and can be exported to or imported from a JSON file
+- **Overview**: next fixtures and latest results, the top of the table, a MANTRA FC card (position, points, last five, next match) and stat leaders
+- **Matches**: upcoming games and results grouped by date, a team filter, and adding, editing or deleting matches, including entering the result of a scheduled game
+- **Table**: sorted automatically by points, goal difference and goals scored, with the last five results and coloured title/relegation zones. Click a team to see its matches
+- **Stats**: rankings for goals, assists, G+A, yellow cards and red cards, plus team records (best attack, best defence and more)
+- **Teams**: league name and season, teams with a short name and colour, player squads, and which team to highlight
+- **Input checks**: a team can't play itself, player goals can't add up to more than the team scored, assists can't outnumber goals, a player can't appear twice in one match, and card counts are limited
+- **Backup**: data is saved in the browser (localStorage) and can be exported to or imported from a JSON file. Data from the old goal-tracker version is converted to the league format automatically
 - Works on phones and follows the system's light/dark mode
 
 ### Built with
@@ -70,11 +72,11 @@ Plain HTML, CSS and JavaScript. No frameworks, libraries or build step.
 ```
 mantra-fc-goal-tracker/
 ├── index.html   # page layout and forms
-├── style.css    # styling, mobile layout, dark mode
-└── app.js       # data, calculations, rendering, form handling
+├── style.css    # styling, mobile layout, dark/light mode
+└── app.js       # data, standings, rendering, form handling
 ```
 
-`app.js` is split into sections: data (load/save/validate), calculations (team record, player totals), rendering, tabs, the match form, players, and backup/sample data.
+`app.js` is split into sections: data (load/save/validate/convert old data), calculations (standings, player totals), rendering, tabs, the match form, teams and players, and backup/sample data. The sample league is built from a home-and-away round-robin schedule using a seeded random generator, so it looks the same every time.
 
 ### Running it locally
 

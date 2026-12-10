@@ -3,104 +3,232 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MANTRA FC · Goal Tracker</title>
-  <meta name="description" content="Match results, goals and assists for the futsal team MANTRA FC.">
+  <title>MANTRA FC · League Hub</title>
+  <meta name="description" content="League table, fixtures, results and stat leaders for MANTRA FC's futsal league.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap">
-      <p class="eyebrow">Futsal</p>
-      <h1>MANTRA FC <span class="thin">Goal Tracker</span></h1>
-      <section class="record" id="record" aria-label="Team record"></section>
+  <header class="site-header wrap">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <div>
+        <h1 id="league-name">League</h1>
+        <p class="season" id="league-season"></p>
+      </div>
     </div>
+    <nav class="pills" aria-label="Sections">
+      <button type="button" class="pill" data-tab="overview">Overview</button>
+      <button type="button" class="pill" data-tab="matches">Matches</button>
+      <button type="button" class="pill" data-tab="table">Table</button>
+      <button type="button" class="pill" data-tab="stats">Stats</button>
+      <button type="button" class="pill" data-tab="teams">Teams</button>
+    </nav>
   </header>
-
-  <nav class="tabs wrap" aria-label="Sections">
-    <button type="button" class="tab" data-tab="scorers">Top scorers</button>
-    <button type="button" class="tab" data-tab="matches">Matches</button>
-    <button type="button" class="tab" data-tab="add">Add match</button>
-    <button type="button" class="tab" data-tab="players">Players</button>
-  </nav>
 
   <main class="wrap">
     <p class="notice" id="notice" role="status" hidden></p>
 
-    <!-- Top scorers -->
-    <section class="panel" id="tab-scorers" data-panel="scorers">
-      <h2>Top scorers</h2>
-      <div id="scorers"></div>
+    <!-- Overview -->
+    <section data-panel="overview">
+      <div class="overview-grid">
+        <article class="card">
+          <header class="card-head">
+            <h2>Matches</h2>
+            <button type="button" class="chevron" data-go="matches" aria-label="All matches">›</button>
+          </header>
+          <div class="fixture-grid" id="overview-matches"></div>
+          <footer class="card-foot">
+            <span class="muted small">Futsal · 2 × 20 min</span>
+            <button type="button" class="button accent" data-go="matches">Full match schedule ›</button>
+          </footer>
+        </article>
+
+        <div class="stack">
+          <article class="card">
+            <header class="card-head">
+              <div>
+                <h2>Table</h2>
+                <p class="muted small" id="overview-table-sub"></p>
+              </div>
+              <button type="button" class="chevron" data-go="table" aria-label="Full table">›</button>
+            </header>
+            <div id="overview-table"></div>
+          </article>
+
+          <article class="card team-card" id="my-team-card"></article>
+        </div>
+      </div>
+
+      <article class="card">
+        <header class="card-head">
+          <h2>Stat leaders</h2>
+          <button type="button" class="chevron" data-go="stats" aria-label="All stats">›</button>
+        </header>
+        <div class="subtabs" id="overview-leader-tabs" role="tablist"></div>
+        <div id="overview-leaders"></div>
+      </article>
     </section>
 
     <!-- Matches -->
-    <section class="panel" id="tab-matches" data-panel="matches" hidden>
-      <h2>Matches</h2>
-      <div id="matches"></div>
-    </section>
-
-    <!-- Add match -->
-    <section class="panel" id="tab-add" data-panel="add" hidden>
-      <h2 id="form-title">Add match</h2>
-      <form id="match-form" novalidate>
-        <div class="form-grid">
-          <label>Date
-            <input type="date" name="date" required>
-          </label>
-          <label>Opponent
-            <input type="text" name="opponent" maxlength="40" placeholder="e.g. Shinjuku United" required>
-          </label>
-          <label>MANTRA FC goals
-            <input type="number" name="goalsFor" min="0" max="99" value="0" required>
-          </label>
-          <label>Opponent goals
-            <input type="number" name="goalsAgainst" min="0" max="99" value="0" required>
-          </label>
-        </div>
-
-        <fieldset>
-          <legend>Goals &amp; assists by player</legend>
-          <div id="scorer-rows"></div>
-          <button type="button" class="button small" id="add-scorer">+ Add scorer</button>
-          <p class="hint" id="scorer-hint"></p>
-        </fieldset>
-
-        <div class="form-actions">
-          <button type="submit" class="button primary" id="submit-match">Save match</button>
-          <button type="button" class="button" id="cancel-edit" hidden>Cancel editing</button>
-        </div>
-        <p class="error" id="form-error" role="alert" hidden></p>
-      </form>
-    </section>
-
-    <!-- Players -->
-    <section class="panel" id="tab-players" data-panel="players" hidden>
-      <h2>Players</h2>
-      <form id="player-form" class="inline-form" novalidate>
-        <label>Name
-          <input type="text" name="name" maxlength="30" required>
+    <section data-panel="matches" hidden>
+      <div class="toolbar">
+        <h2>Matches</h2>
+        <label class="inline">Team
+          <select id="team-filter"></select>
         </label>
-        <label class="narrow">No.
-          <input type="number" name="number" min="0" max="99">
-        </label>
-        <button type="submit" class="button primary">Add player</button>
-      </form>
-      <p class="error" id="player-error" role="alert" hidden></p>
-      <div id="players"></div>
-
-      <h3>Data</h3>
-      <p class="hint">Everything is saved in this browser. Export a backup file to keep it safe or move it to another device.</p>
-      <div class="data-actions">
-        <button type="button" class="button" id="export">Export backup</button>
-        <label class="button file-button">Import backup
-          <input type="file" id="import" accept="application/json,.json">
-        </label>
-        <button type="button" class="button" id="load-sample">Load sample season</button>
-        <button type="button" class="button danger" id="reset">Delete all data</button>
+        <button type="button" class="button accent" id="new-match">+ Add match</button>
       </div>
+      <div id="match-list"></div>
+    </section>
+
+    <!-- Add / edit match -->
+    <section data-panel="add" hidden>
+      <article class="card">
+        <h2 id="form-title">Add match</h2>
+        <form id="match-form" novalidate>
+          <div class="form-grid">
+            <label>Home team
+              <select name="homeId" required></select>
+            </label>
+            <label>Away team
+              <select name="awayId" required></select>
+            </label>
+            <label>Date
+              <input type="date" name="date" required>
+            </label>
+            <label>Kick-off
+              <input type="time" name="time">
+            </label>
+            <label>Status
+              <select name="status">
+                <option value="played">Played (full time)</option>
+                <option value="scheduled">Scheduled</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-grid score-fields" id="score-fields">
+            <label><span id="home-goals-label">Home goals</span>
+              <input type="number" name="homeGoals" min="0" max="99" value="0">
+            </label>
+            <label><span id="away-goals-label">Away goals</span>
+              <input type="number" name="awayGoals" min="0" max="99" value="0">
+            </label>
+          </div>
+
+          <fieldset id="events-fieldset">
+            <legend>Goals, assists &amp; cards by player</legend>
+            <div id="event-rows"></div>
+            <button type="button" class="button small" id="add-event">+ Add player</button>
+            <p class="hint" id="event-hint"></p>
+          </fieldset>
+
+          <div class="form-actions">
+            <button type="submit" class="button accent" id="submit-match">Save match</button>
+            <button type="button" class="button" id="cancel-edit">Cancel</button>
+          </div>
+          <p class="error" id="form-error" role="alert" hidden></p>
+        </form>
+      </article>
+    </section>
+
+    <!-- Table -->
+    <section data-panel="table" hidden>
+      <article class="card">
+        <header class="card-head">
+          <div>
+            <h2>Table</h2>
+            <p class="muted small" id="table-sub"></p>
+          </div>
+        </header>
+        <div class="scroll-x" id="full-table"></div>
+        <div class="legend" id="table-legend"></div>
+      </article>
+    </section>
+
+    <!-- Stats -->
+    <section data-panel="stats" hidden>
+      <article class="card">
+        <header class="card-head"><h2>Player stats</h2></header>
+        <div class="subtabs" id="stats-tabs" role="tablist"></div>
+        <div id="stats-list"></div>
+      </article>
+      <article class="card">
+        <header class="card-head"><h2>Team stats</h2></header>
+        <div class="team-stats" id="team-stats"></div>
+      </article>
+    </section>
+
+    <!-- Teams -->
+    <section data-panel="teams" hidden>
+      <article class="card">
+        <h2>League</h2>
+        <form id="league-form" class="inline-form" novalidate>
+          <label>Name
+            <input type="text" name="name" maxlength="40" required>
+          </label>
+          <label>Season
+            <input type="text" name="season" maxlength="20">
+          </label>
+          <label>Highlight team
+            <select name="myTeamId"></select>
+          </label>
+          <button type="submit" class="button accent">Save</button>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Add a team</h2>
+        <form id="team-form" class="inline-form" novalidate>
+          <label>Name
+            <input type="text" name="name" maxlength="30" required placeholder="e.g. Sugamo FC">
+          </label>
+          <label class="narrow">Short
+            <input type="text" name="short" maxlength="3" placeholder="SUG">
+          </label>
+          <label class="narrow">Colour
+            <input type="color" name="color" value="#3a86ff">
+          </label>
+          <button type="submit" class="button accent">Add team</button>
+        </form>
+        <p class="error" id="team-error" role="alert" hidden></p>
+      </article>
+
+      <article class="card">
+        <h2>Add a player</h2>
+        <form id="player-form" class="inline-form" novalidate>
+          <label>Name
+            <input type="text" name="name" maxlength="30" required>
+          </label>
+          <label class="narrow">No.
+            <input type="number" name="number" min="0" max="99">
+          </label>
+          <label>Team
+            <select name="teamId"></select>
+          </label>
+          <button type="submit" class="button accent">Add player</button>
+        </form>
+        <p class="error" id="player-error" role="alert" hidden></p>
+      </article>
+
+      <div class="squads" id="squads"></div>
+
+      <article class="card">
+        <h2>Data</h2>
+        <p class="hint">Everything is saved in this browser. Export a backup file to keep it safe or move it to another device.</p>
+        <div class="data-actions">
+          <button type="button" class="button" id="export">Export backup</button>
+          <label class="button file-button">Import backup
+            <input type="file" id="import" accept="application/json,.json">
+          </label>
+          <button type="button" class="button" id="load-sample">Load sample league</button>
+          <button type="button" class="button danger" id="reset">Delete all data</button>
+        </div>
+      </article>
     </section>
   </main>
 
-  <footer class="wrap footer">MANTRA FC</footer>
+  <footer class="wrap footer">MANTRA FC · League Hub</footer>
 
   <script src="app.js"></script>
 </body>
