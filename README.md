@@ -8,7 +8,7 @@
 
 自分が入っているフットサルチーム MANTRA FC のリーグを管理するWebアプリです。最初はゴールを記録するだけのアプリでしたが、LaLigaのサイトみたいに順位表や試合結果、得点ランキングも見られるようにしました。
 
-開くとサンプルのリーグ（架空の8チーム）が入っています。Teams → Delete all data で消せます。
+開くとサンプルのリーグ（Tokyo Nepali Futsal League 2026、架空の8チーム）が入っています。データは `sample-data.js` にあります。Teams → Delete all data で消せます。
 
 ### できること
 
@@ -33,7 +33,7 @@ HTML、CSS、JavaScript（ライブラリなし）
 
 A web app for the league my futsal team MANTRA FC plays in. It started as a simple goal tracker, then I added a league table, fixtures and results, and stat rankings like on the LaLiga site.
 
-It opens with a sample league (8 made-up teams). You can clear it with Teams → Delete all data.
+It opens with a sample league (Tokyo Nepali Futsal League 2026, 8 made-up teams). The data is in `sample-data.js`. You can clear it with Teams → Delete all data.
 
 ### Features
 

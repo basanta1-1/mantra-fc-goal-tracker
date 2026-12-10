@@ -1085,121 +1085,46 @@ function importBackup(event) {
   reader.readAsText(file);
 }
 
-// small seeded random generator so the sample league is the same every time
-function seededRandom(seed) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
+// builds the sample season from sample-data.js
 function sampleLeague() {
-  const random = seededRandom(20261210);
-  const poisson = (mean) => {
-    const limit = Math.exp(-mean);
-    let k = 0;
-    let p = random();
-    while (p > limit && k < 12) { k += 1; p *= random(); }
-    return k;
-  };
-  const pick = (items, weight) => {
-    const total = items.reduce((sum, item) => sum + weight(item), 0);
-    let roll = random() * total;
-    for (const item of items) {
-      roll -= weight(item);
-      if (roll <= 0) return item;
-    }
-    return items[items.length - 1];
-  };
-
-  // Made-up teams for the demo; names are in the style of Nepali community clubs in Japan.
-  const teamData = [
-    ["MANTRA FC", "MFC", "#d62839", 1.35, [["Aarav", 7], ["Bikash", 10], ["Dipesh", 1], ["Kiran", 4], ["Nabin", 9], ["Prakash", 5], ["Roshan", 11], ["Suman", 8]]],
-    ["Himalayan FC Tokyo", "HFC", "#3a86ff", 1.2, [["Sujan", 9], ["Ramesh", 10], ["Anish", 7], ["Bibek", 4], ["Hari", 1], ["Saroj", 8]]],
-    ["Gorkha United", "GKU", "#2a9d8f", 1.1, [["Bishal", 10], ["Rajan", 9], ["Sagar", 11], ["Milan", 5], ["Pawan", 1], ["Rohit", 8]]],
-    ["Everest Warriors", "EVW", "#457b9d", 1.0, [["Santosh", 7], ["Manish", 9], ["Ujjwal", 10], ["Dinesh", 3], ["Laxman", 1]]],
-    ["Kathmandu Kings", "KTK", "#e9c46a", 0.95, [["Sandesh", 11], ["Nirajan", 9], ["Prabin", 8], ["Ganesh", 6], ["Arjun", 1]]],
-    ["Lumbini Stars", "LUM", "#f4a261", 0.9, [["Sushil", 10], ["Kamal", 7], ["Bijay", 9], ["Rabin", 4], ["Mohan", 1]]],
-    ["Sagarmatha FC", "SAG", "#8d5bd6", 0.85, [["Ashok", 9], ["Dipak", 10], ["Rupesh", 7], ["Suraj", 5], ["Bimal", 1]]],
-    ["Annapurna FC", "ANN", "#6a994e", 0.8, [["Nischal", 10], ["Kushal", 9], ["Binod", 8], ["Umesh", 3], ["Shiva", 1]]],
-  ];
-
   const teams = [];
   const players = [];
-  const strength = new Map();
-  for (const [name, short, color, power, squad] of teamData) {
+  const teamIds = {};
+  const playerIds = {};
+
+  for (const [name, short, color, squad] of SAMPLE_TEAMS) {
     const team = { id: newId(), name, short, color };
     teams.push(team);
-    strength.set(team.id, power);
-    for (const [playerName, number] of squad) players.push({ id: newId(), name: playerName, number, teamId: team.id });
-  }
-
-  // Attackers score most often; goalkeepers (#1) never do.
-  const attackWeight = (p) => (p.number === 1 ? 0 : [9, 10, 11].includes(p.number) ? 4 : [7, 8].includes(p.number) ? 2.5 : 1.2);
-  const squadOf = (teamId) => players.filter((p) => p.teamId === teamId);
-
-  // Double round robin with the circle method: 14 rounds, every two weeks.
-  const ids = teams.map((t) => t.id);
-  const firstHalf = [];
-  let rotation = ids.slice(1);
-  for (let round = 0; round < ids.length - 1; round += 1) {
-    const lineup = [ids[0], ...rotation];
-    const pairs = [];
-    for (let i = 0; i < lineup.length / 2; i += 1) {
-      const a = lineup[i];
-      const b = lineup[lineup.length - 1 - i];
-      pairs.push(round % 2 === 0 ? [a, b] : [b, a]);
+    teamIds[short] = team.id;
+    for (const [number, playerName] of squad) {
+      const player = { id: newId(), name: playerName, number, teamId: team.id };
+      players.push(player);
+      playerIds[short + " " + number] = player.id;
     }
-    firstHalf.push(pairs);
-    rotation = [rotation[rotation.length - 1], ...rotation.slice(0, -1)];
   }
-  const rounds = [...firstHalf, ...firstHalf.map((pairs) => pairs.map(([a, b]) => [b, a]))];
-  const playedRounds = rounds.length; // the whole season has been played
-  const times = ["13:00", "14:30", "16:00", "17:30"];
 
-  const matches = [];
-  rounds.forEach((pairs, round) => {
-    const date = new Date(Date.UTC(2026, 3, 5) + round * 14 * 86400000).toISOString().slice(0, 10);
-    pairs.forEach(([homeId, awayId], slot) => {
-      const match = { id: newId(), date, time: times[slot], homeId, awayId, status: "scheduled", homeGoals: null, awayGoals: null, events: [] };
-      if (round < playedRounds) {
-        match.status = "played";
-        match.homeGoals = poisson(2.7 * strength.get(homeId) / strength.get(awayId) + 0.2);
-        match.awayGoals = poisson(2.7 * strength.get(awayId) / strength.get(homeId));
-        const events = new Map();
-        const entry = (player) => {
-          if (!events.has(player.id)) events.set(player.id, { playerId: player.id, goals: 0, assists: 0, yellow: 0, red: 0 });
-          return events.get(player.id);
-        };
-        for (const [teamId, goals] of [[homeId, match.homeGoals], [awayId, match.awayGoals]]) {
-          const squad = squadOf(teamId);
-          for (let g = 0; g < goals; g += 1) {
-            if (random() < 0.06) continue; // own goal / unassigned
-            const scorer = pick(squad, attackWeight);
-            entry(scorer).goals += 1;
-            if (random() < 0.65) {
-              entry(pick(squad.filter((p) => p !== scorer), (p) => (p.number === 1 ? 0.3 : attackWeight(p) + 1))).assists += 1;
-            }
-          }
-          const yellows = random() < 0.45 ? (random() < 0.3 ? 2 : 1) : 0;
-          for (let y = 0; y < yellows; y += 1) {
-            const booked = entry(pick(squad, (p) => (p.number === 1 ? 0.3 : 1)));
-            if (booked.yellow < 1) booked.yellow += 1;
-          }
-          if (random() < 0.07) entry(pick(squad, (p) => (p.number === 1 ? 0.2 : 1))).red = 1;
-        }
-        match.events = [...events.values()];
-      }
-      matches.push(match);
-    });
-  });
+  const matches = SAMPLE_MATCHES.map(([date, time, home, away, homeGoals, awayGoals, events]) => ({
+    id: newId(),
+    date,
+    time,
+    homeId: teamIds[home],
+    awayId: teamIds[away],
+    status: "played",
+    homeGoals,
+    awayGoals,
+    events: events.map((e) => ({
+      playerId: playerIds[e.p],
+      goals: e.g || 0,
+      assists: e.a || 0,
+      yellow: e.y || 0,
+      red: e.r || 0,
+    })),
+  }));
 
   return validateData({
     version: DATA_VERSION,
-    league: { name: "Nepali in Japan League", season: "2026", sponsor: "Mantra Restaurant" },
-    myTeamId: teams[0].id,
+    league: { ...SAMPLE_LEAGUE },
+    myTeamId: teamIds.MFC,
     teams,
     players,
     matches,
@@ -1229,8 +1154,8 @@ function resetAll() {
 
 document.addEventListener("DOMContentLoaded", () => {
   let loaded = loadState();
-  // Replace the earlier demo league (Tokyo Futsal League) with the current one.
-  if (loaded === "saved" && state.league.name === "Tokyo Futsal League") loaded = "none";
+  // old demo leagues get swapped for the new sample
+  if (loaded === "saved" && ["Tokyo Futsal League", "Nepali in Japan League"].includes(state.league.name)) loaded = "none";
 
   document.querySelectorAll("[data-tab]").forEach((tab) => {
     tab.addEventListener("click", () => goTo(tab.dataset.tab));
