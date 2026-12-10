@@ -1,22 +1,6 @@
 "use strict";
 
-/*
- * MANTRA FC League Hub
- * Plain JavaScript, no libraries. Data is kept in localStorage and can be
- * exported/imported as a JSON backup file.
- *
- * Data shape (version 2):
- *   { version: 2,
- *     league: { name, season, sponsor },
- *     myTeamId,
- *     teams:   [{ id, name, short, color }],
- *     players: [{ id, name, number, teamId }],
- *     matches: [{ id, date, time, homeId, awayId, status: "played" | "scheduled",
- *                 homeGoals, awayGoals,
- *                 events: [{ playerId, goals, assists, yellow, red }] }] }
- *
- * Version 1 (the old single-team goal tracker) is converted automatically.
- */
+// MANTRA FC League Hub
 
 const STORAGE_KEY = "mantra-fc-league";
 const OLD_STORAGE_KEY = "mantra-fc-tracker";
@@ -38,7 +22,7 @@ let teamFilter = "";
 let overviewStat = "goals";
 let statsStat = "goals";
 
-/* ---------- data ---------- */
+// data
 
 function emptyState() {
   return { version: DATA_VERSION, league: { name: "My League", season: "", sponsor: "" }, myTeamId: null, teams: [], players: [], matches: [] };
@@ -57,7 +41,7 @@ function shortName(name) {
   return text.slice(0, 3).toUpperCase();
 }
 
-/** Returns "saved", "migrated" or "none". */
+// returns "saved", "migrated" or "none"
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -88,7 +72,7 @@ function saveState() {
   }
 }
 
-/** Turn a version 1 backup (one team + opponent names) into a league. */
+// turn a version 1 backup (one team + opponent names) into a league
 function migrateV1(data) {
   const myTeam = { id: newId(), name: "MANTRA FC", short: "MFC", color: TEAM_COLORS[0] };
   const teams = [myTeam];
@@ -124,7 +108,7 @@ function migrateV1(data) {
   };
 }
 
-/** Check imported or stored data and return a clean copy. Throws on bad input. */
+// check imported or stored data and return a clean copy
 function validateData(data) {
   if (data && Array.isArray(data.players) && Array.isArray(data.matches) && !Array.isArray(data.teams)) {
     data = migrateV1(data);
@@ -200,7 +184,7 @@ function validateData(data) {
   };
 }
 
-/* ---------- calculations ---------- */
+// calculations
 
 function teamById(id) {
   return state.teams.find((t) => t.id === id);
@@ -250,7 +234,7 @@ function standings() {
     .sort((a, b) => b.pts - a.pts || b.GD - a.GD || b.GF - a.GF || a.team.name.localeCompare(b.team.name));
 }
 
-/** The league winner once every scheduled match has been played. */
+// the league winner once every scheduled match has been played
 function champion() {
   if (!state.teams.length || upcomingMatches().length || !playedMatches().length) return null;
   return standings()[0];
@@ -278,7 +262,7 @@ function leaders(key) {
     .sort((a, b) => b[key] - a[key] || a.player.name.localeCompare(b.player.name));
 }
 
-/* ---------- DOM helpers ---------- */
+// DOM helpers
 
 function el(tag, options = {}, children = []) {
   const node = document.createElement(tag);
@@ -341,7 +325,7 @@ function emptyMessage(text) {
   return el("p", { className: "empty", text });
 }
 
-/* ---------- match cards ---------- */
+// match cards
 
 function teamRedCards(match, teamId) {
   return match.events.reduce((sum, e) => {
@@ -415,7 +399,7 @@ function fixture(match, { detailed = false } = {}) {
   ]);
 }
 
-/* ---------- rendering ---------- */
+// rendering
 
 function renderHeader() {
   $("league-name").textContent = state.league.name;
@@ -729,7 +713,7 @@ function renderAll() {
   renderTeams();
 }
 
-/* ---------- tabs ---------- */
+// tabs
 
 const TABS = ["overview", "matches", "table", "stats", "teams", "add"];
 
@@ -757,7 +741,7 @@ function showTeamMatches(teamId) {
   goTo("matches");
 }
 
-/* ---------- match form ---------- */
+// match form
 
 function eventRow(entry = { playerId: "", goals: 1, assists: 0, yellow: 0, red: 0 }) {
   const select = el("select", { attrs: { name: "player", "aria-label": "Player" } });
@@ -779,7 +763,7 @@ function eventRow(entry = { playerId: "", goals: 1, assists: 0, yellow: 0, red: 
   return row;
 }
 
-/** Player options grouped by the two teams in the match. */
+// player options grouped by the two teams in the match
 function fillPlayerSelect(select, value) {
   const form = $("match-form");
   const groups = [form.homeId.value, form.awayId.value]
@@ -965,7 +949,7 @@ function deleteMatch(matchId) {
   showNotice("Match deleted.");
 }
 
-/* ---------- league, teams, players ---------- */
+// league, teams, players
 
 function saveLeague(event) {
   event.preventDefault();
@@ -1068,7 +1052,7 @@ function removePlayer(playerId) {
   renderAll();
 }
 
-/* ---------- backup / sample data ---------- */
+// backup / sample data
 
 function exportBackup() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
@@ -1101,7 +1085,7 @@ function importBackup(event) {
   reader.readAsText(file);
 }
 
-/** Small seeded random generator so the sample league is the same every time. */
+// small seeded random generator so the sample league is the same every time
 function seededRandom(seed) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -1241,7 +1225,7 @@ function resetAll() {
   showNotice("All data deleted.");
 }
 
-/* ---------- start ---------- */
+// start
 
 document.addEventListener("DOMContentLoaded", () => {
   let loaded = loadState();
